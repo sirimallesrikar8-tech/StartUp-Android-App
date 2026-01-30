@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import 'package:eventallinone_app/core/services/token_service.dart';
 import 'package:eventallinone_app/features/vendor/services/vendor_service.dart';
 
@@ -20,7 +21,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _navigate() async {
-    if (_navigated) return; // 🔒 HARD LOCK
+    if (_navigated) return;
     _navigated = true;
 
     await Future.delayed(const Duration(seconds: 2));
@@ -28,56 +29,59 @@ class _SplashScreenState extends State<SplashScreen> {
     final token = await TokenService.getToken();
     if (!mounted) return;
 
+    /// 1️⃣ NOT LOGGED IN
     if (token == null) {
       Navigator.pushReplacementNamed(context, '/login');
       return;
     }
 
-    // Validate token by making a test API call
-    final isValidToken = await _validateToken(token);
-    if (!isValidToken) {
-      // Token is invalid, clear it and go to login
+    /// 2️⃣ VALIDATE TOKEN
+    final isValid = await _validateToken(token);
+    if (!isValid) {
       await TokenService.clearAll();
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/login');
       return;
     }
 
-    await Future.delayed(const Duration(milliseconds: 300));
-
-    final details = await VendorService.getVendorDetails();
-    if (!mounted) return;
-
-    if (details == null) {
-      Navigator.pushReplacementNamed(context, '/vendor/business-setup');
+    /// 3️⃣ PROFILE ALREADY COMPLETED (🔥 MAIN FIX)
+    final isProfileDone = await TokenService.isProfileCompleted();
+    if (isProfileDone) {
+      Navigator.pushReplacementNamed(context, '/vendor/home');
       return;
     }
 
-    final incomplete =
-        details.businessName.isEmpty ||
-        details.gstNumber.isEmpty;
+    /// 4️⃣ FIRST TIME ONLY → BACKEND CHECK
+    final details = await VendorService.getVendorDetails();
+    if (!mounted) return;
 
-    if (incomplete) {
-      Navigator.pushReplacementNamed(context, '/vendor/business-setup');
+    final completed =
+        details != null &&
+        details.businessName.isNotEmpty &&
+        details.gstNumber.isNotEmpty;
+
+    if (completed) {
+      await TokenService.setProfileCompleted(true);
+      Navigator.pushReplacementNamed(context, '/vendor/home');
     } else {
-      Navigator.pushReplacementNamed(context, '/vendor/profile');
+      Navigator.pushReplacementNamed(context, '/vendor/business-setup');
     }
   }
 
   Future<bool> _validateToken(String token) async {
     try {
-      // Make a simple API call to validate token
       final response = await http.get(
-        Uri.parse('https://startup-backend-odvu.onrender.com/api/auth/profile'),
+        Uri.parse(
+          'https://startup-backend-odvu.onrender.com/api/auth/profile',
+        ),
         headers: {
           'Authorization': 'Bearer $token',
           'Accept': 'application/json',
         },
       );
       return response.statusCode == 200;
-    } catch (e) {
-      // If network error, assume token is valid for offline use
-      print('Token validation failed due to network error: $e. Assuming token is valid.');
+    } catch (_) {
+      // Offline safe fallback
       return true;
     }
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:eventallinone_app/features/services/vendor_auth_api.dart';
 import 'package:eventallinone_app/features/vendor/screens/onboarding/vendor_business_setup_screen.dart';
 import 'package:eventallinone_app/features/vendor/models/viewmodels/vendor_profile_viewmodel.dart';
+import 'package:eventallinone_app/core/services/token_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,22 +28,41 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     setState(() => isLoading = false);
 
-    if (success) {
-      // Check if business details are already filled
-      final vendor = await VendorProfileViewModel.fetchVendorDetails();
-      if (vendor != null && vendor.gstNumber != null && vendor.gstNumber!.isNotEmpty) {
-        // Details filled, go to home
-        Navigator.pushReplacementNamed(context, '/vendor/home');
-      } else {
-        // Details not filled, go to business setup
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const VendorBusinessSetupScreen()),
-        );
-      }
-    } else {
+    if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Invalid email or password')),
+      );
+      return;
+    }
+
+    /// ✅ STEP 1: Check local profile flag FIRST
+    final isProfileDone = await TokenService.isProfileCompleted();
+
+    if (isProfileDone) {
+      // ✅ Business already setup → go home
+      Navigator.pushReplacementNamed(context, '/vendor/home');
+      return;
+    }
+
+    /// ✅ STEP 2: Only FIRST TIME → fetch backend profile
+    final vendor = await VendorProfileViewModel.fetchVendorDetails();
+
+    final hasCompletedProfile =
+        vendor != null &&
+        vendor.gstNumber != null &&
+        vendor.gstNumber!.isNotEmpty;
+
+    if (hasCompletedProfile) {
+      // ✅ Save once forever
+      await TokenService.setProfileCompleted(true);
+
+      Navigator.pushReplacementNamed(context, '/vendor/home');
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const VendorBusinessSetupScreen(),
+        ),
       );
     }
   }

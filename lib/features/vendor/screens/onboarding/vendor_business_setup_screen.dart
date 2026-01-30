@@ -42,7 +42,6 @@ class _VendorBusinessSetupScreenState
   void initState() {
     super.initState();
 
-    /// ✅ PREFILL DATA FOR EDIT MODE
     if (widget.isEdit && widget.existingData != null) {
       final d = widget.existingData!;
       _businessName.text = d['businessName'] ?? '';
@@ -54,7 +53,6 @@ class _VendorBusinessSetupScreenState
       _pan.text = d['panOrTan'] ?? '';
       _agreed = true;
     } else {
-      // For new setup, load existing data if available
       _loadExistingData();
     }
   }
@@ -82,7 +80,7 @@ class _VendorBusinessSetupScreenState
         _gstin.text = vendor.gstNumber ?? '';
         _aadhaar.text = vendor.aadharNumber ?? '';
         _pan.text = vendor.panOrTan ?? '';
-        _agreed = true; // Assume agreed if data exists
+        _agreed = true;
       });
     }
   }
@@ -130,9 +128,14 @@ class _VendorBusinessSetupScreenState
             );
 
       if (!success) throw Exception('Failed to save details');
-
       if (!mounted) return;
 
+      /// ✅ 🔒 MARK PROFILE AS COMPLETED (ONLY ON FIRST SETUP)
+      if (!widget.isEdit) {
+        await TokenService.setProfileCompleted(true);
+      }
+
+      /// ✅ NAVIGATION RULES
       if (widget.isEdit) {
         Navigator.pop(context);
       } else {

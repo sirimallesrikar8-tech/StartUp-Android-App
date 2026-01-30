@@ -11,6 +11,7 @@ class VendorCalendarViewModel extends ChangeNotifier {
 
   int? vendorId;
 
+  /// ================= INIT =================
   Future<void> init() async {
     vendorId = await TokenService.getVendorId();
     await fetchSlots();
@@ -19,24 +20,7 @@ class VendorCalendarViewModel extends ChangeNotifier {
   String get formattedDate =>
       "${selectedDate.year}-${_two(selectedDate.month)}-${_two(selectedDate.day)}";
 
-  /// 🚫 OVERLAP CHECK
-  bool _hasOverlap(String start, String end) {
-    int toMinutes(String t) {
-      final p = t.split(':');
-      return int.parse(p[0]) * 60 + int.parse(p[1]);
-    }
-
-    final ns = toMinutes(start);
-    final ne = toMinutes(end);
-
-    for (final s in slots) {
-      final es = toMinutes(s.startTime);
-      final ee = toMinutes(s.endTime);
-      if (ns < ee && ne > es) return true;
-    }
-    return false;
-  }
-
+  /// ================= FETCH SLOTS (✅ FIXED) =================
   Future<void> fetchSlots() async {
     if (vendorId == null) return;
 
@@ -48,46 +32,74 @@ class VendorCalendarViewModel extends ChangeNotifier {
         vendorId: vendorId!,
         date: formattedDate,
       );
+    } catch (_) {
+      slots = [];
+    }
+
+    isLoading = false;
+    notifyListeners();
+  }
+
+  /// ================= OVERLAP CHECK (UNCHANGED) =================
+  bool _hasOverlap(String start, String end) {
+    int toMinutes(String value) {
+      // ✅ If ISO string
+      if (value.contains('T')) {
+        final dt = DateTime.parse(value).toLocal();
+        return dt.hour * 60 + dt.minute;
+      }
+
+      // ✅ If HH:mm
+      final parts = value.split(':');
+      return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+    }
+
+    final ns = toMinutes(start);
+    final ne = toMinutes(end);
+
+    for (final s in slots) {
+      final es = toMinutes(s.startTime);
+      final ee = toMinutes(s.endTime);
+
+      if (ns < ee && ne > es) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// ================= CREATE SLOT =================
+  Future<void> createSlot({
+    required String start,
+    required String end,
+  }) async {
+    if (vendorId == null) {
+      throw Exception("Vendor ID missing");
+    }
+
+    if (_hasOverlap(start, end)) {
+      throw Exception("Slot overlaps with existing slot");
+    }
+
+    isLoading = true;
+    notifyListeners();
+
+    try {
+      await VendorSlotService.createSlot(
+        vendorId: vendorId!,
+        date: formattedDate,
+        start: start,
+        end: end,
+      );
+
+      await fetchSlots();
     } finally {
       isLoading = false;
       notifyListeners();
     }
   }
 
-  /// ✅ CREATE SLOT
- Future<void> createSlot({
-  required String start,
-  required String end,
-}) async {
-  if (vendorId == null) {
-    throw Exception("Vendor ID missing");
-  }
-
-  /// 🚫 BLOCK OVERLAP
-  if (_hasOverlap(start, end)) {
-    throw Exception("Slot overlaps with existing slot");
-  }
-
-  isLoading = true;
-  notifyListeners();
-
-  try {
-    await VendorSlotService.createSlot(
-      vendorId: vendorId!,        // ✅ PASS IT
-      date: formattedDate,
-      start: start,
-      end: end,
-    );
-
-    await fetchSlots();
-  } finally {
-    isLoading = false;
-    notifyListeners();
-  }
-}
-
-
-  /// ✅ EDIT SLOT (FIXED – NO STATUS)
+  /// ================= EDIT SLOT =================
   Future<String?> editSlot({
     required int slotId,
     required String start,
@@ -115,11 +127,13 @@ class VendorCalendarViewModel extends ChangeNotifier {
     }
   }
 
+  /// ================= DELETE SLOT =================
   Future<void> deleteSlot(int slotId) async {
     await VendorSlotService.deleteSlot(slotId);
     await fetchSlots();
   }
 
+  /// ================= CHANGE DATE =================
   void changeDate(DateTime date) {
     selectedDate = date;
     fetchSlots();

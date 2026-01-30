@@ -5,7 +5,10 @@ class TokenService {
   static const _vendorIdKey = 'vendorId';
   static const _userIdKey = 'userId';
 
-  /// ✅ SAVE METHODS (FIXED TYPES)
+  // 🔐 NEW KEY (BUSINESS PROFILE COMPLETION)
+  static const _profileCompletedKey = 'profileCompleted';
+
+  /// ================= SAVE METHODS =================
 
   static Future<void> saveToken(String token) async {
     final prefs = await SharedPreferences.getInstance();
@@ -22,7 +25,13 @@ class TokenService {
     await prefs.setInt(_userIdKey, userId);
   }
 
-  /// ✅ GET METHODS
+  /// ✅ MARK BUSINESS PROFILE COMPLETED (CALL ONLY ON SUCCESS)
+  static Future<void> setProfileCompleted(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_profileCompletedKey, value);
+  }
+
+  /// ================= GET METHODS =================
 
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -39,12 +48,25 @@ class TokenService {
     return prefs.getInt(_userIdKey);
   }
 
-  /// ✅ CLEAR (LOGOUT)
+  /// ✅ CHECK LOGIN STATUS
+  static Future<bool> isLoggedIn() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.containsKey(_tokenKey);
+  }
+
+  /// ✅ CHECK BUSINESS PROFILE STATUS
+  static Future<bool> isProfileCompleted() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_profileCompletedKey) ?? false;
+  }
+
+  /// ================= LOGOUT =================
 
   static Future<void> clearAll() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_vendorIdKey);
     await prefs.remove(_userIdKey);
+    await prefs.remove(_profileCompletedKey);
   }
 }
