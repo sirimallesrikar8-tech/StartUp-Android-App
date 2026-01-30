@@ -1,0 +1,8 @@
+### LOGIN
+POST https://startup-backend-odvu.onrender.com/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "mike@gmail.com",
+  "password": "mike123"
+}

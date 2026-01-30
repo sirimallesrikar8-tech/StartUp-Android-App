@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+
+    <!-- Allow HTTPS & HTTP for backend -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Allow Render backend domain -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">
+            startup-backend-odvu.onrender.com
+        </domain>
+    </domain-config>
+
+</network-security-config>

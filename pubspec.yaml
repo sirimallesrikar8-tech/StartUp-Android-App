@@ -10,30 +10,40 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  provider: ^6.0.5
   cupertino_icons: ^1.0.8
+  table_calendar: ^3.1.2
+  image_picker: ^1.0.7
 
-  # API & Local Storage
+  # 🌐 API & Local Storage
   http: ^1.2.0
-  shared_preferences: ^2.2.3
+  shared_preferences: ^2.2.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
-  flutter_launcher_icons: ^0.13.1
+  
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/wedding.jpg
+    - assets/images/birthday.jpg
+    - assets/images/function.jpg
+    - assets/images/party.jpg
     - assets/images/hall.png
     - assets/images/photographer.png
     - assets/images/decorator.png
     - assets/images/caterer.png
     - assets/images/dj.png
+    - assets/images/vendor_banner.png
     - assets/images/app_icon.png
     - assets/images/app_icon_foreground.png
-    - assets/images/chatbot.png       # 👈 Added customer support chatbot image
+    - assets/images/chatbot.png
+    - assets/images/
 
 flutter_icons:
   android: true
