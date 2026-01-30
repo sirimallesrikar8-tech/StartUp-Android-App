@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'profile.dart';
 import 'book_event.dart';
 import 'booking_history.dart';
-import 'book_event.dart'; // For ChatBotPage
+// For ChatBotPage
 
 class EventAllInOnePage extends StatefulWidget {
   final String userEmail;

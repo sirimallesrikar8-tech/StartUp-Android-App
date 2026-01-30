@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'screens/login_screen.dart';
-import 'screens/profile.dart';
 import 'screens/splash_screen.dart';
 
 void main() {

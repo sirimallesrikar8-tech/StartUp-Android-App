@@ -5,7 +5,7 @@ import 'login_screen.dart';
 import 'event_all_in_one.dart';
 import 'book_event.dart';
 import 'booking_history.dart';
-import 'book_event.dart'; // For ChatBotPage
+// For ChatBotPage
 
 class ProfilePage extends StatefulWidget {
   final String userEmail;
